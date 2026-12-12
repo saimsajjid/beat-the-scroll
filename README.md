@@ -8,9 +8,22 @@
 ## Repository & Tech Stack
 
 - **GitHub Repository:** [https://github.com/saimsajjid/beat-the-scroll](https://github.com/saimsajjid/beat-the-scroll)
-- **Framework:** Flutter (Material 3)
+- **Latest APK Build:** [Releases (`v1.0.0`)](https://github.com/saimsajjid/beat-the-scroll/releases/tag/v1.0.0)
+- **Framework:** Flutter (Material 3) + native Android (`Kotlin`) helpers
 - **Backend & Auth:** Firebase Authentication (Email/Password) + Cloud Firestore with owner-scoped security rules
 - **Places & Location:** `geolocator` + OpenStreetMap Overpass API with parallel Photon & Nominatim failover + native Android Maps directions
+
+---
+
+## Screenshots
+
+| Home Dashboard | Focus Timer | Nearby Study Places | Place Details |
+| :---: | :---: | :---: | :---: |
+| ![Home Dashboard](screenshots/01_home.png) | ![Focus Timer](screenshots/05_focus_timer.png) | ![Nearby Study Places](screenshots/06_nearby.png) | ![Place Details](screenshots/07_place_details.png) |
+
+| Profile | Achievements | Study Leaderboard | My Favourites |
+| :---: | :---: | :---: | :---: |
+| ![Profile](screenshots/02_profile.png) | ![Achievements](screenshots/03_achievements.png) | ![Study Leaderboard](screenshots/04_leaderboard.png) | ![My Favourites](screenshots/08_saved.png) |
 
 ---
 
