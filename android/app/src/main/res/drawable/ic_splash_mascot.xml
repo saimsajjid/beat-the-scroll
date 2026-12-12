@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Left Stick Leg -->
+    <path
+        android:fillColor="#141414"
+        android:pathData="M 122,196 L 130,196 L 130,224 A 2,2 0 0,1 128,226 L 124,226 A 2,2 0 0,1 122,224 Z" />
+    <!-- Right Stick Leg -->
+    <path
+        android:fillColor="#141414"
+        android:pathData="M 158,196 L 166,196 L 166,224 A 2,2 0 0,1 164,226 L 160,226 A 2,2 0 0,1 158,224 Z" />
+    <!-- Squircle Body -->
+    <path
+        android:fillColor="#141414"
+        android:pathData="M 122,78 L 166,78 A 38,38 0 0,1 204,116 L 204,160 A 38,38 0 0,1 166,198 L 122,198 A 38,38 0 0,1 84,160 L 84,116 A 38,38 0 0,1 122,78 Z" />
+    <!-- Left Eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 124,128 A 10,10 0 1,0 124,148 A 10,10 0 1,0 124,128 Z" />
+    <!-- Right Eye -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M 164,128 A 10,10 0 1,0 164,148 A 10,10 0 1,0 164,128 Z" />
+</vector>
