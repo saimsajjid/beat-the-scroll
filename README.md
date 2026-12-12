@@ -15,6 +15,14 @@
 
 ---
 
+## Judge Demo Account
+
+- **Email:** `demo@cite.com`
+- **Password:** `demo123`
+- **Pre-seeded Data:** 4-day study streak (`230 XP`), 4 completed focus sessions across subjects (`Exam Prep`, `Coding`, `Reading`, `Assignment`), 4 unlocked achievements, 2 saved study spots (`COMSATS Library`, `Public Library`), 1 published review, and live leaderboard entry.
+
+---
+
 ## Screenshots
 
 | Home Dashboard | Focus Timer | Nearby Study Places | Place Details |
