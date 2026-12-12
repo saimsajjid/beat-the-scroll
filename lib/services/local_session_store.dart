@@ -65,6 +65,7 @@ class LocalSessionStore {
   static const _timerSnapshotKey = 'bts_active_timer_snapshot';
   static const _defaultMinutesKey = 'bts_default_focus_minutes';
   static const _lastCustomMinutesKey = 'bts_last_custom_minutes';
+  static const _keepScreenOnKey = 'bts_keep_screen_on';
   static const _uuid = Uuid();
 
   Future<int> getDefaultDurationMinutes() async {
@@ -89,6 +90,16 @@ class LocalSessionStore {
   Future<void> setLastCustomMinutes(int minutes) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_lastCustomMinutesKey, minutes.clamp(1, 480));
+  }
+
+  Future<bool> getKeepScreenOn() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keepScreenOnKey) ?? false;
+  }
+
+  Future<void> setKeepScreenOn(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keepScreenOnKey, enabled);
   }
 
   Future<String> getOrCreateDeviceId() async {

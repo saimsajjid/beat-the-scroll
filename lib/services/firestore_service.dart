@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../core/formatters.dart';
 import '../models/focus_session.dart';
+import '../models/leaderboard_entry.dart';
 import '../models/place_review.dart';
 import '../models/study_place.dart';
 import '../models/user_profile.dart';
@@ -34,6 +35,9 @@ class FirestoreService {
   DocumentReference<Map<String, dynamic>> _userDoc(String uid) =>
       _instance.collection('users').doc(uid);
 
+  DocumentReference<Map<String, dynamic>> _leaderboardDoc(String uid) =>
+      _instance.collection('leaderboard').doc(uid);
+
   Future<void> ensureUserProfile({
     required String uid,
     required String email,
@@ -42,23 +46,44 @@ class FirestoreService {
     final ref = _userDoc(uid);
     final trimmedName = displayName.trim();
     final snapshot = await ref.get();
+    var boardName = trimmedName.isEmpty ? 'Student' : trimmedName;
+    var boardPoints = 0;
+    var boardStreak = 0;
+
     if (!snapshot.exists) {
       await ref.set({
         'email': email.trim(),
-        'displayName': trimmedName.isEmpty ? 'Student' : trimmedName,
+        'displayName': boardName,
         'dailyGoalMinutes': 90,
         'totalPoints': 0,
         'currentStreak': 0,
         'lastStudyDay': null,
         'createdAt': FieldValue.serverTimestamp(),
       });
-    } else if (trimmedName.isNotEmpty && trimmedName != 'Student') {
-      final existingName =
-          ((snapshot.data()?['displayName'] as String?) ?? '').trim();
-      if (existingName.isEmpty || existingName == 'Student') {
+    } else {
+      final data = snapshot.data() ?? <String, dynamic>{};
+      final existingName = ((data['displayName'] as String?) ?? '').trim();
+      if (trimmedName.isNotEmpty &&
+          trimmedName != 'Student' &&
+          (existingName.isEmpty || existingName == 'Student')) {
         await ref.update({'displayName': trimmedName});
+        boardName = trimmedName;
+      } else if (existingName.isNotEmpty) {
+        boardName = existingName;
       }
+      boardPoints = (data['totalPoints'] as num?)?.toInt() ?? 0;
+      boardStreak = (data['currentStreak'] as num?)?.toInt() ?? 0;
     }
+
+    await _leaderboardDoc(uid).set(
+      {
+        'displayName': boardName,
+        'totalPoints': boardPoints,
+        'currentStreak': boardStreak,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
   }
 
   Stream<UserProfile?> watchUserProfile(String uid) {
@@ -193,6 +218,9 @@ class FirestoreService {
       }
 
       final currentPoints = (userData['totalPoints'] as num?)?.toInt() ?? 0;
+      final newTotalPoints = currentPoints + points;
+      final rawName = ((userData['displayName'] as String?) ?? '').trim();
+      final resolvedName = rawName.isEmpty ? 'Student' : rawName;
 
       tx.set(sessionRef, {
         'durationMinutes': durationMinutes,
@@ -210,10 +238,21 @@ class FirestoreService {
       tx.set(
         userRef,
         {
-          'totalPoints': currentPoints + points,
+          'totalPoints': newTotalPoints,
           'currentStreak': nextStreak,
           'lastStudyDay': todayKey,
           'activeSession': FieldValue.delete(),
+        },
+        SetOptions(merge: true),
+      );
+
+      tx.set(
+        _leaderboardDoc(uid),
+        {
+          'displayName': resolvedName,
+          'totalPoints': newTotalPoints,
+          'currentStreak': nextStreak,
+          'updatedAt': FieldValue.serverTimestamp(),
         },
         SetOptions(merge: true),
       );
@@ -305,5 +344,14 @@ class FirestoreService {
       'comment': trimmedComment,
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  Stream<List<LeaderboardEntry>> watchLeaderboard({int limit = 30}) {
+    return _instance
+        .collection('leaderboard')
+        .orderBy('totalPoints', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map((snap) => snap.docs.map(LeaderboardEntry.fromDoc).toList());
   }
 }

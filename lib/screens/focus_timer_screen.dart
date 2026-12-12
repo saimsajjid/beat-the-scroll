@@ -273,15 +273,21 @@ class _FocusTimerScreenState extends State<FocusTimerScreen> {
                   ],
                 ),
 
-                // Centered Hero Focus Ring
+                // Centered Hero Focus Ring + Top-Right Keep-Screen-On Toggle
                 Expanded(
                   child: Center(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: SizedBox(
-                        width: 262,
+                        width: 286,
                         height: 262,
-                        child: CustomPaint(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            SizedBox(
+                              width: 262,
+                              height: 262,
+                              child: CustomPaint(
                           painter: _FocusRingPainter(
                             progress: focusController.progress,
                             isRunning: status == FocusStatus.running,
@@ -347,6 +353,74 @@ class _FocusTimerScreenState extends State<FocusTimerScreen> {
                               ],
                             ),
                           ),
+                        ),
+                            ),
+                            Positioned(
+                              top: 0,
+                              right: 0,
+                              child: Tooltip(
+                                message: focusController.keepScreenOn
+                                    ? 'Screen stays awake while timer runs'
+                                    : 'Keep screen awake',
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () async {
+                                    AppHaptics.selection();
+                                    final enabled = await focusController
+                                        .toggleKeepScreenOn();
+                                    if (!context.mounted) return;
+                                    final messenger =
+                                        ScaffoldMessenger.of(context);
+                                    messenger.hideCurrentSnackBar();
+                                    messenger.showSnackBar(
+                                      SnackBar(
+                                        duration: const Duration(seconds: 2),
+                                        content: Text(
+                                          enabled
+                                              ? 'Screen will stay awake while timer runs.'
+                                              : 'Normal screen sleep restored.',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child: Center(
+                                      child: AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 160),
+                                        curve: Curves.easeOutCubic,
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: focusController.keepScreenOn
+                                              ? AppColors.orangeSoft
+                                              : AppColors.surfaceGrey,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: focusController.keepScreenOn
+                                                ? AppColors.orangeAccent
+                                                : AppColors.lineGrey,
+                                            width: 1.5,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          focusController.keepScreenOn
+                                              ? Icons.wb_sunny_rounded
+                                              : Icons.wb_sunny_outlined,
+                                          size: 18,
+                                          color: focusController.keepScreenOn
+                                              ? AppColors.orangeAccent
+                                              : AppColors.textMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1030,34 +1104,44 @@ class _UnitStepper extends StatelessWidget {
                 ),
           ),
           const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              IconButton(
-                onPressed: onDecrement == null
-                    ? null
-                    : () {
-                        AppHaptics.selection();
-                        onDecrement!();
-                      },
-                icon: const Icon(Icons.remove_circle_outline_rounded),
-              ),
-              Text(
-                value.toString().padLeft(2, '0'),
-                style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                  padding: EdgeInsets.zero,
+                  onPressed: onDecrement == null
+                      ? null
+                      : () {
+                          AppHaptics.selection();
+                          onDecrement!();
+                        },
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
                 ),
-              ),
-              IconButton(
-                onPressed: onIncrement == null
-                    ? null
-                    : () {
-                        AppHaptics.selection();
-                        onIncrement!();
-                      },
-                icon: const Icon(Icons.add_circle_outline_rounded),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Text(
+                    value.toString().padLeft(2, '0'),
+                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                IconButton(
+                  constraints: const BoxConstraints(minWidth: 38, minHeight: 38),
+                  padding: EdgeInsets.zero,
+                  onPressed: onIncrement == null
+                      ? null
+                      : () {
+                          AppHaptics.selection();
+                          onIncrement!();
+                        },
+                  icon: const Icon(Icons.add_circle_outline_rounded),
+                ),
+              ],
+            ),
           ),
         ],
       ),

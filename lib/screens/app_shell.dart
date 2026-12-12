@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/formatters.dart';
 import '../state/auth_controller.dart';
@@ -32,6 +33,8 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _tabIndex = 0;
   int _lastCelebrationTick = 0;
+  bool _exitArmed = false;
+  Timer? _exitResetTimer;
 
   static const _destinations = <FloatingNavDestination>[
     FloatingNavDestination(label: 'Home', icon: Icons.home_rounded),
@@ -49,6 +52,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _exitResetTimer?.cancel();
     widget.focusController.removeListener(_onFocusChanged);
     super.dispose();
   }
@@ -160,37 +164,73 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  void _handleBackAttempt() {
+    if (_tabIndex != 0) {
+      _selectTab(0);
+      return;
+    }
+
+    setState(() => _exitArmed = true);
+    _exitResetTimer?.cancel();
+    _exitResetTimer = Timer(const Duration(seconds: 2), () {
+      if (mounted) setState(() => _exitArmed = false);
+    });
+
+    final activeTimer = widget.focusController.isRunning ||
+        widget.focusController.isPaused;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 2),
+        content: Text(
+          activeTimer
+              ? 'Focus session active. Swipe back again to exit.'
+              : 'Swipe back again to exit.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      extendBody: true,
-      body: IndexedStack(
-        index: _tabIndex,
-        children: [
-          HomeDashboardScreen(
-            authController: widget.authController,
-            placesController: widget.placesController,
-            progressController: widget.progressController,
-            onOpenSaved: () => _selectTab(3),
-          ),
-          FocusTimerScreen(
-            focusController: widget.focusController,
-          ),
-          NearbyPlacesScreen(
-            placesController: widget.placesController,
-            progressController: widget.progressController,
-          ),
-          FavouritesScreen(
-            placesController: widget.placesController,
-            progressController: widget.progressController,
-            onExploreNearby: () => _selectTab(2),
-          ),
-        ],
-      ),
-      bottomNavigationBar: FloatingCapsuleNavBar(
-        currentIndex: _tabIndex,
-        onSelect: _selectTab,
-        destinations: _destinations,
+    return PopScope(
+      canPop: _tabIndex == 0 && _exitArmed,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBackAttempt();
+        }
+      },
+      child: Scaffold(
+        extendBody: true,
+        body: IndexedStack(
+          index: _tabIndex,
+          children: [
+            HomeDashboardScreen(
+              authController: widget.authController,
+              placesController: widget.placesController,
+              progressController: widget.progressController,
+              onOpenSaved: () => _selectTab(3),
+            ),
+            FocusTimerScreen(
+              focusController: widget.focusController,
+            ),
+            NearbyPlacesScreen(
+              placesController: widget.placesController,
+              progressController: widget.progressController,
+            ),
+            FavouritesScreen(
+              placesController: widget.placesController,
+              progressController: widget.progressController,
+              onExploreNearby: () => _selectTab(2),
+            ),
+          ],
+        ),
+        bottomNavigationBar: FloatingCapsuleNavBar(
+          currentIndex: _tabIndex,
+          onSelect: _selectTab,
+          destinations: _destinations,
+        ),
       ),
     );
   }

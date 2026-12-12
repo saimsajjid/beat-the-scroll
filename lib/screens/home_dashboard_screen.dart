@@ -144,6 +144,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen> {
                         padding: const EdgeInsets.all(4),
                         child: Hero(
                           tag: ProfileScreen.avatarHeroTag,
+                          flightShuttleBuilder: ProfileAvatar.heroFlightShuttle,
                           createRectTween: (begin, end) =>
                               MaterialRectCenterArcTween(
                             begin: begin,
@@ -651,7 +652,7 @@ class _ThirtyDayChart extends StatelessWidget {
     final maxMin = days.fold<int>(30, (m, d) => math.max(m, d.minutes));
 
     return SizedBox(
-      height: 108,
+      height: 118,
       child: Column(
         children: [
           Expanded(
@@ -723,7 +724,7 @@ class _SevenDayChart extends StatelessWidget {
     final maxMin = days.fold<int>(30, (m, d) => math.max(m, d.minutes));
 
     return SizedBox(
-      height: 108,
+      height: 118,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: days.map((day) {
@@ -735,6 +736,9 @@ class _SevenDayChart extends StatelessWidget {
               children: [
                 Text(
                   day.minutes > 0 ? '${day.minutes}m' : '',
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     fontSize: 9,
                     color: day.isToday

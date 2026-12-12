@@ -27,7 +27,7 @@ class FloatingCapsuleNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final barWidth = (screenWidth - 24).clamp(296.0, 420.0);
+    final barWidth = (screenWidth - 24).clamp(260.0, 420.0);
     const barHeight = 56.0;
     final count = destinations.length;
     final thumbWidth = (barWidth - 12) / count;

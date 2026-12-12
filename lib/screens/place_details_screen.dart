@@ -280,31 +280,42 @@ class _PlaceDetailsScreenState extends State<PlaceDetailsScreen> {
                           'Your rating:',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        const SizedBox(width: 10),
-                        for (var star = 1; star <= 5; star++)
-                          IconButton(
-                            onPressed: _submitting
-                                ? null
-                                : () {
-                                    AppHaptics.selection();
-                                    setState(() {
-                                      _selectedRating = star;
-                                      _ratingError = null;
-                                    });
-                                  },
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(
-                              minWidth: 38,
-                              minHeight: 38,
-                            ),
-                            icon: Icon(
-                              star <= _selectedRating
-                                  ? Icons.star_rounded
-                                  : Icons.star_border_rounded,
-                              color: AppColors.orangeAccent,
-                              size: 28,
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                for (var star = 1; star <= 5; star++)
+                                  IconButton(
+                                    onPressed: _submitting
+                                        ? null
+                                        : () {
+                                            AppHaptics.selection();
+                                            setState(() {
+                                              _selectedRating = star;
+                                              _ratingError = null;
+                                            });
+                                          },
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 38,
+                                      minHeight: 38,
+                                    ),
+                                    icon: Icon(
+                                      star <= _selectedRating
+                                          ? Icons.star_rounded
+                                          : Icons.star_border_rounded,
+                                      color: AppColors.orangeAccent,
+                                      size: 28,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
+                        ),
                       ],
                     ),
                     if (_ratingError != null) ...[

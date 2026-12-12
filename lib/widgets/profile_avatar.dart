@@ -55,6 +55,23 @@ class ProfileAvatar extends StatelessWidget {
     return _palettes[hash % _palettes.length];
   }
 
+  static Widget heroFlightShuttle(
+    BuildContext flightContext,
+    Animation<double> animation,
+    HeroFlightDirection flightDirection,
+    BuildContext fromHeroContext,
+    BuildContext toHeroContext,
+  ) {
+    final target = toHeroContext.widget as Hero;
+    return Material(
+      type: MaterialType.transparency,
+      child: FittedBox(
+        fit: BoxFit.contain,
+        child: target.child,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final palette = _palette;
@@ -80,13 +97,16 @@ class ProfileAvatar extends StatelessWidget {
               : const [],
         ),
         alignment: Alignment.center,
-        child: Text(
-          _initial,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: (size * 0.46).clamp(14.0, 38.0),
-            fontWeight: FontWeight.w800,
-            color: palette.fg,
-            height: 1.0,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _initial,
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: (size * 0.46).clamp(14.0, 38.0),
+              fontWeight: FontWeight.w700,
+              color: palette.fg,
+              height: 1.0,
+            ),
           ),
         ),
       ),

@@ -1,8 +1,10 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:uuid/uuid.dart';
+import '../core/formatters.dart';
 import '../models/focus_session.dart';
 import '../services/firestore_service.dart';
+import '../services/focus_notification_service.dart';
 import '../services/local_session_store.dart';
 
 enum FocusStatus {
@@ -17,7 +19,9 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
   FocusController({
     required this._firestoreService,
     required this._localStore,
-  }) {
+    FocusNotificationService? notificationService,
+  }) : _notificationService =
+            notificationService ?? FocusNotificationService() {
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -33,9 +37,11 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
 
   final FirestoreService _firestoreService;
   final LocalSessionStore _localStore;
+  final FocusNotificationService _notificationService;
 
   final Stopwatch _stopwatch = Stopwatch();
   Timer? _ticker;
+  Timer? _lifecycleCheckTimer;
 
   String? _uid;
   String? _deviceId;
@@ -50,6 +56,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
   int _appSwitches = 0;
   FocusStatus _status = FocusStatus.idle;
   bool _isSyncing = false;
+  bool _keepScreenOn = false;
   String? _statusNote;
   String? _conflictMessage;
   int? _lastEarnedPoints;
@@ -90,6 +97,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
   bool get isPaused => _status == FocusStatus.paused;
   bool get isIdle => _status == FocusStatus.idle;
   bool get isSyncing => _isSyncing;
+  bool get keepScreenOn => _keepScreenOn;
   int get appSwitches => _appSwitches;
   String? get statusNote => _statusNote;
   String? get conflictMessage => _conflictMessage;
@@ -136,6 +144,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     _deviceId ??= await _localStore.getOrCreateDeviceId();
     _defaultMinutes = await _localStore.getDefaultDurationMinutes();
     _lastCustomMinutes = await _localStore.getLastCustomMinutes();
+    _keepScreenOn = await _localStore.getKeepScreenOn();
     if (!durationPresetsMinutes.contains(_defaultMinutes)) {
       _lastCustomMinutes = _defaultMinutes;
     }
@@ -160,7 +169,21 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     } else {
       _selectedMinutes = _defaultMinutes;
     }
+    _syncKeepScreenOn();
     notifyListeners();
+  }
+
+  void _syncKeepScreenOn() {
+    final shouldHold = _keepScreenOn && _status == FocusStatus.running;
+    unawaited(_notificationService.setKeepScreenOn(shouldHold));
+  }
+
+  Future<bool> toggleKeepScreenOn() async {
+    _keepScreenOn = !_keepScreenOn;
+    _syncKeepScreenOn();
+    notifyListeners();
+    await _localStore.setKeepScreenOn(_keepScreenOn);
+    return _keepScreenOn;
   }
 
   void selectDuration(int minutes) {
@@ -176,6 +199,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     _statusNote = null;
     _conflictMessage = null;
     _lastEarnedPoints = null;
+    _syncKeepScreenOn();
     notifyListeners();
   }
 
@@ -197,6 +221,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     _statusNote = null;
     _conflictMessage = null;
     _lastEarnedPoints = null;
+    _syncKeepScreenOn();
     notifyListeners();
 
     unawaited(_localStore.setLastCustomMinutes(clamped));
@@ -239,8 +264,11 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     _conflictMessage = null;
     _lastEarnedPoints = null;
     _startTickerAndStopwatch();
+    _syncKeepScreenOn();
     notifyListeners();
 
+    unawaited(_notificationService.requestPermission());
+    unawaited(_notificationService.cancelAll());
     unawaited(_persistSnapshot(wasRunning: true));
     unawaited(
       _verifyActiveSessionLock(
@@ -284,17 +312,21 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     }
     _status = FocusStatus.paused;
     _statusNote = reason;
+    _syncKeepScreenOn();
     notifyListeners();
     unawaited(_persistSnapshot(wasRunning: false));
   }
 
   Future<void> resumeSession() async {
     if (_status != FocusStatus.paused) return;
+    _lifecycleCheckTimer?.cancel();
     _statusNote = null;
     _conflictMessage = null;
     _status = FocusStatus.running;
     _startTickerAndStopwatch();
+    _syncKeepScreenOn();
     notifyListeners();
+    unawaited(_notificationService.cancelAll());
     unawaited(_persistSnapshot(wasRunning: true));
   }
 
@@ -302,6 +334,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> cancelSession() async {
     final uid = _uid;
     final sessionId = _sessionId;
+    _lifecycleCheckTimer?.cancel();
     _stopTickerAndStopwatch();
     _baseElapsedSeconds = 0;
     _appSwitches = 0;
@@ -311,8 +344,10 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     _statusNote = null;
     _conflictMessage = null;
     _lastEarnedPoints = null;
+    _syncKeepScreenOn();
     notifyListeners();
 
+    unawaited(_notificationService.cancelAll());
     unawaited(_localStore.clearTimerSnapshot());
     if (uid != null && sessionId != null) {
       unawaited(
@@ -332,6 +367,8 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     if (totalElapsed < targetSeconds) return;
 
     final wasPendingSync = _status == FocusStatus.completedPendingSync;
+    _lifecycleCheckTimer?.cancel();
+    unawaited(_notificationService.cancelAll());
     _stopTickerAndStopwatch();
     _baseElapsedSeconds = targetSeconds;
 
@@ -355,6 +392,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
       _celebrationTick += 1;
       _statusNote = 'Completed • +$expectedPoints XP';
       _conflictMessage = null;
+      _syncKeepScreenOn();
       notifyListeners();
 
       unawaited(
@@ -454,6 +492,7 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
     _statusNote = null;
     _conflictMessage = null;
     _lastEarnedPoints = null;
+    _syncKeepScreenOn();
     notifyListeners();
   }
 
@@ -504,19 +543,66 @@ class FocusController extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _lifecycleCheckTimer?.cancel();
+      unawaited(_notificationService.cancelAll());
+      if (_status == FocusStatus.running) {
+        if (elapsedSeconds >= targetSeconds) {
+          completeSession();
+        } else {
+          if (_statusNote == 'Focusing while screen locked') {
+            _statusNote = null;
+          }
+          notifyListeners();
+        }
+      }
+      return;
+    }
+
     if (_status != FocusStatus.running) return;
-    if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      pauseSession(
-        dueToAppSwitch: true,
-        reason: 'Auto-paused when you left the app',
-      );
+    if (state == AppLifecycleState.paused) {
+      _lifecycleCheckTimer?.cancel();
+      _lifecycleCheckTimer = Timer(const Duration(milliseconds: 220), () async {
+        if (_status != FocusStatus.running) return;
+        final lockedOrOff = await _notificationService.isScreenLockedOrOff();
+        if (_status != FocusStatus.running) return;
+
+        if (lockedOrOff) {
+          // Screen turned off / locked: student isn't scrolling, so keep
+          // counting and show a live chronometer notification.
+          _statusNote = 'Focusing while screen locked';
+          notifyListeners();
+          unawaited(_persistSnapshot(wasRunning: true));
+          unawaited(
+            _notificationService.showRunningLocked(
+              subjectTag: _selectedSubjectTag,
+              remainingSeconds: remainingSeconds,
+              durationMinutes: _selectedMinutes,
+            ),
+          );
+        } else {
+          // Switched away to another app while unlocked: enforce Section 8
+          // anti-cheat by auto-pausing and alerting in the notification tray.
+          final leftFormatted = formatClockSeconds(remainingSeconds);
+          await pauseSession(
+            dueToAppSwitch: true,
+            reason: 'Auto-paused when you left the app',
+          );
+          unawaited(
+            _notificationService.showPausedAppSwitch(
+              subjectTag: _selectedSubjectTag,
+              remainingClock: leftFormatted,
+            ),
+          );
+        }
+      });
     }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _lifecycleCheckTimer?.cancel();
     _stopTickerAndStopwatch();
     super.dispose();
   }

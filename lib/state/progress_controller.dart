@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../core/formatters.dart';
 import '../models/focus_session.dart';
+import '../models/leaderboard_entry.dart';
 import '../models/user_profile.dart';
 import '../services/firestore_service.dart';
 
@@ -54,6 +55,7 @@ class ProgressController extends ChangeNotifier {
   UserProfile? _profile;
   List<FocusSession> _sessions = [];
 
+  String? get currentUid => _uid;
   UserProfile? get profile => _profile;
   List<FocusSession> get sessions => _sessions;
 
@@ -249,6 +251,10 @@ class ProgressController extends ChangeNotifier {
     final uid = _uid;
     if (uid == null) return;
     await _firestoreService.updateDailyGoal(uid: uid, minutes: minutes);
+  }
+
+  Stream<List<LeaderboardEntry>> watchLeaderboard({int limit = 30}) {
+    return _firestoreService.watchLeaderboard(limit: limit);
   }
 
   @override

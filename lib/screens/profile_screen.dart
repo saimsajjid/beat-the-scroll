@@ -9,6 +9,7 @@ import '../state/progress_controller.dart';
 import '../widgets/daily_goal_sheet.dart';
 import '../widgets/profile_avatar.dart';
 import 'achievements_screen.dart';
+import 'leaderboard_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -173,6 +174,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Center(
                   child: Hero(
                     tag: ProfileScreen.avatarHeroTag,
+                    flightShuttleBuilder: ProfileAvatar.heroFlightShuttle,
                     createRectTween: (begin, end) =>
                         MaterialRectCenterArcTween(begin: begin, end: end),
                     child: ProfileAvatar(
@@ -286,6 +288,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   context,
                                   progressController: widget.progressController,
                                   placesController: widget.placesController,
+                                ),
+                              ),
+                              const Divider(height: 1),
+                              _ProfileSettingRow(
+                                icon: Icons.leaderboard_outlined,
+                                iconBg: AppColors.greenSoft,
+                                iconColor: AppColors.greenSafe,
+                                title: 'Study leaderboard',
+                                subtitle: 'Live XP and streak rankings',
+                                onTap: () => LeaderboardScreen.push(
+                                  context,
+                                  progressController: widget.progressController,
                                 ),
                               ),
                               const Divider(height: 1),

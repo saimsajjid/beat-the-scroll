@@ -9,6 +9,7 @@ import '../widgets/achievement_dialog.dart';
 import '../widgets/focus_mascot.dart';
 import '../widgets/state_views.dart';
 import '../widgets/tactile_box.dart';
+import 'leaderboard_screen.dart';
 
 enum _BadgeFilter {
   all('All'),
@@ -68,6 +69,16 @@ class _AchievementsScreenState extends State<AchievementsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Achievements'),
+        actions: [
+          IconButton(
+            tooltip: 'Study Leaderboard',
+            onPressed: () => LeaderboardScreen.push(
+              context,
+              progressController: widget.progressController,
+            ),
+            icon: const Icon(Icons.leaderboard_outlined),
+          ),
+        ],
       ),
       body: ListenableBuilder(
         listenable: Listenable.merge([
